@@ -202,3 +202,22 @@ categories, compound conditions, and unsupported retrieval forms are rejected.
   permissions and verified its SHA-256 did not change. The importer now stages
   a sibling file before replacement so future imports inherit the target
   directory permissions.
+
+## 2026-12-07 - Streamlit retail execution regression
+
+- The reported hosted TypeError was at the call passing `dataset="retail"`.
+  The current checkout's imported engine accepted that keyword, and local
+  AppTest did not reproduce the crash with the current import. A regression
+  test reproduced an unexpected-keyword TypeError with the historical
+  employee-only signature. Hosted logs were unavailable, so the exact
+  exception message and loaded module version were not independently verified.
+- Routed the retail form through `run_retail_query()`, which uses the shared
+  read-only executor and binds filter values. Kept the general query entry
+  point available for both datasets. Added support for a standalone country
+  filter such as “Show from Germany” in retail mode.
+- The actual form returned 100 rows for each of the three country requests
+  and the negative-quantity SKU and price request. The regression test
+  matched every returned row against reference SQL. “Delete all transactions”
+  showed a friendly rejection and cleared the result. All 39 tests passed.
+  An in-memory replay matched every saved non-timing outcome across 60
+  employee and 30 retail cases.

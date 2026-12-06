@@ -84,7 +84,11 @@ def process_retail_query(question, db_path):
     intent, request = recognize_intent(" ".join(tokens))
     # Resolve aliases in the projection and condition column only. A literal
     # country or product code must never be rewritten as a column synonym.
-    parts = FILTER_BOUNDARY.split(request, maxsplit=1)
+    if request.startswith(("from ", "in ")):
+        # In retail mode the table is implicit in a standalone country filter.
+        parts = [TABLE, request]
+    else:
+        parts = FILTER_BOUNDARY.split(request, maxsplit=1)
     projection = ALIAS_PATTERN.sub(lambda match: ALIAS_LOOKUP[match[0]], parts[0])
     columns = retail_columns(projection)
     column, operator, value = None, None, None

@@ -7,8 +7,10 @@ import pandas as pd
 import streamlit as st
 
 from src.database import connect_read_only, get_schema
-from src.query_engine import QueryExecutionError, run_query
+from src.query_engine import run_query
+from src.query_execution import QueryExecutionError
 from src.retail import PREVIEW_LIMIT, get_retail_countries, preview_retail
+from src.retail_engine import run_retail_query
 
 
 EXAMPLE_QUESTIONS = (
@@ -114,7 +116,7 @@ def show_retail():
     if submitted:
         st.session_state.pop("retail_result", None)
         try:
-            st.session_state.retail_result = run_query(question, dataset="retail")
+            st.session_state.retail_result = run_retail_query(question)
         except (ValueError, QueryExecutionError) as error:
             st.error(str(error))
     if "retail_result" in st.session_state:

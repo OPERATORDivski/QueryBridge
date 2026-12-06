@@ -4,7 +4,10 @@ import unittest
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
+import pandas as pd
+from pandas.testing import assert_frame_equal
 from streamlit.testing.v1 import AppTest
 
 from database.import_retail import convert_row
@@ -66,3 +69,38 @@ class RetailTests(unittest.TestCase):
         app.button[0].click().run()
         self.assertIn("Unsupported intent", app.error[0].value)
         self.assertFalse(app.dataframe)
+
+    def test_retail_form_executes_requested_examples_with_legacy_employee_signature(self):
+        def legacy_employee_query(question, db_path=None):
+            self.fail("Retail must not call the employee query entry point.")
+
+        # This is the signature mismatch the former app call could hit.
+        with self.assertRaisesRegex(TypeError, "unexpected keyword argument 'dataset'"):
+            legacy_employee_query("Show orders from France", dataset="retail")
+
+        cases = (
+            ("Show transactions from Germany", "SELECT * FROM retail_transactions WHERE country = 'Germany'"),
+            ("Show orders from France", "SELECT * FROM retail_transactions WHERE country = 'France'"),
+            ("Show from Germany", "SELECT * FROM retail_transactions WHERE country = 'Germany'"),
+            ("List SKU and price where quantity is below 0",
+             "SELECT stock_code, unit_price FROM retail_transactions WHERE quantity < 0"),
+        )
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        with patch("src.query_engine.run_query", legacy_employee_query), closing(connect_read_only(RETAIL_PATH)) as db:
+            app = AppTest.from_file(str(app_path)).run()
+            app.sidebar.selectbox[0].set_value("Online Retail").run()
+            for question, reference in cases:
+                with self.subTest(question=question):
+                    app.text_input(key="retail_question").set_value(question)
+                    app.button[0].click().run()
+                    self.assertFalse(app.exception)
+                    self.assertFalse(app.error)
+                    expected = pd.read_sql_query(reference + " ORDER BY rowid LIMIT 100", db)
+                    self.assertEqual(len(expected), 100)
+                    assert_frame_equal(app.dataframe[0].value, expected)
+
+            app.text_input(key="retail_question").set_value("Delete all transactions")
+            app.button[0].click().run()
+            self.assertFalse(app.exception)
+            self.assertIn("Unsupported intent", app.error[0].value)
+            self.assertFalse(app.dataframe)
