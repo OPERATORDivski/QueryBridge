@@ -1,6 +1,12 @@
 # QueryBridge
 
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://querybridge-toquupx42djbxxser2nf52.streamlit.app/)
+
 QueryBridge is an MCA AI/ML minor project on natural-language-to-SQL query generation. The minor project covers approximately 30% of the planned system. The planned approach uses rule-based NLP with NLTK and regular expressions, SQLite for storage, Pandas for tabular data, and Streamlit for the interface.
+
+## Live Demo
+
+Open [QueryBridge on Streamlit Community Cloud](https://querybridge-toquupx42djbxxser2nf52.streamlit.app/) directly in your browser. You can ask questions about the sample employee database without installing Python or any project dependencies.
 
 ## Environment setup
 
