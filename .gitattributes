@@ -1,3 +1,5 @@
 # Preserve the benchmark bytes and its recorded SHA-256 across checkouts.
 evaluation/questions.csv -text
 evaluation/results.csv -text whitespace=cr-at-eol
+evaluation/retail/questions.csv -text
+evaluation/retail/results.csv -text whitespace=cr-at-eol

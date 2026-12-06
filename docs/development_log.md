@@ -165,3 +165,40 @@ categories, compound conditions, and unsupported retrieval forms are rejected.
   from the saved CSV without modifying application dependencies.
 - Ran `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
   All 33 existing tests passed in 1.046 seconds.
+
+## 2026-12-07 - Online Retail import
+
+- Imported all 541,909 rows from the supplied UCI workbook with openpyxl 3.1.5.
+  Verified the original missing-value, duplicate, country, negative-quantity,
+  and price counts in SQLite. Added country, quantity, and unit-price indexes.
+- Added a read-only retail preview that binds filter values and limits results
+  in SQLite before building the dataframe. The employee parser and evaluation
+  were left intact.
+- The first retail AppTest run selected the wrong widget by position. Assigned
+  the country selector a stable key and reran the suite. All 36 tests passed.
+- Verified the 76.64 MiB database in a local Git archive and launched Streamlit
+  from the extracted deployment files. HTTP checks passed, and AppTest
+  displayed 100 rows without the workbook. The retail update was not published.
+  [Retail import notes](retail_import.md)
+
+## 2026-12-07 - Retail natural-language queries and evaluation
+
+- Connected Online Retail to the rule-based NLP, allowlisted SQL generator,
+  and shared read-only query engine. Streamlit selects the retail database
+  explicitly and keeps manual filters available. The retail SQL binds values
+  and caps the result at 100 rows in import order.
+- Evaluated a fixed set of 25 intended retrievals and 5 expected rejections
+  against independent SQLite references. SQL generation and execution each
+  matched 20/25 (80.0%), rejection matched 5/5 (100.0%), and mean SQLite
+  execution and fetch time was 4.602200 ms over 20 completed queries. Retained
+  all five failed phrases in the retail report and CSV. Matplotlib 3.11.2
+  rendered both graphs.
+- Ran all 38 automated tests successfully and replayed the 60 employee
+  benchmark cases in memory. Every archived employee outcome and non-timing
+  field matched, with the original evaluation files preserved.
+  [Retail evaluation report](../evaluation/retail/evaluation_report.md)
+- The first release staging attempt hit a Windows ACL inherited from a private
+  staging directory. Restored the generated file's inherited directory
+  permissions and verified its SHA-256 did not change. The importer now stages
+  a sibling file before replacement so future imports inherit the target
+  directory permissions.

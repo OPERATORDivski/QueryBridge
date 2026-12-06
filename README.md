@@ -192,3 +192,18 @@ and plot reproduction command.
 ```powershell
 .\.venv\Scripts\python.exe -m evaluation.run_evaluation
 ```
+
+## Online Retail preview
+
+Choose **Online Retail** in the Streamlit sidebar and enter a natural-language
+question such as “Show orders from France” or “List SKU and price where
+quantity is below 0.” An optional manual filter view is also available. The
+retail NLP mode supports column selection, one country or identifier equality
+filter, or one quantity or unit-price comparison. SQLite returns at most 100
+rows in import order.
+
+The [retail benchmark](evaluation/retail/evaluation_report.md) measured 80.0%
+SQL generation accuracy, 80.0% execution accuracy, 100.0% rejection accuracy,
+and 4.602200 ms mean SQLite execution and fetch time across 20 completed queries.
+The employee benchmark is separate. See the [retail import notes](docs/retail_import.md)
+for attribution, preprocessing, and deployment requirements.

@@ -11,9 +11,7 @@ from pathlib import Path
 from statistics import mean
 
 from src.database import connect_read_only
-from src.nlp_processor import process_query
-from src.query_engine import QueryExecutionError, run_query
-from src.sql_generator import generate_sql
+from src.query_engine import QueryExecutionError, build_query, run_query
 
 
 DIRECTORY = Path(__file__).resolve().parent
@@ -44,7 +42,7 @@ def load_questions():
     return cases
 
 
-def evaluate_case(case, reference_connection):
+def evaluate_case(case, reference_connection, *, build=build_query, execute=run_query, ordered=False):
     expects_rows = case["expected_behavior"] == "execute"
     expected_columns = []
     expected_rows = []
@@ -56,13 +54,13 @@ def evaluate_case(case, reference_connection):
     # Score SQL generation independently of whether SQLite execution succeeds.
     sql, parameters = "", ()
     try:
-        sql, parameters = generate_sql(process_query(case["question"]))
+        sql, parameters = build(case["question"])
     except ValueError:
         pass  # The engine call below records the actual rejection message.
 
     result, error, outcome = {}, "", "executed"
     try:
-        result = run_query(case["question"])
+        result = execute(case["question"])
     except ValueError as exception:
         outcome, error = "rejected", str(exception)
     except QueryExecutionError as exception:
@@ -75,7 +73,7 @@ def evaluate_case(case, reference_connection):
         outcome == "executed"
         and result["columns"] == expected_columns
         and result["record_count"] == len(expected_rows)
-        and Counter(result["rows"]) == Counter(expected_rows)
+        and (result["rows"] == expected_rows if ordered else Counter(result["rows"]) == Counter(expected_rows))
     )
     return {
         **case,
@@ -113,7 +111,7 @@ def print_summary(results):
     return groups
 
 
-def plot_results(results, timings):
+def plot_results(results, timings, directory=DIRECTORY, title="QueryBridge evaluation"):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -125,8 +123,8 @@ def plot_results(results, timings):
     figure, axis = plt.subplots(figsize=(7, 3.5), layout="constrained")
     bars = axis.bar(labels, [100 * mean(score) for score in scores], color="#26657c")
     axis.bar_label(bars, [f"{sum(score)}/{len(score)}" for score in scores], padding=3)
-    axis.set(ylim=(0, 112), ylabel="Accuracy (%)", title="QueryBridge evaluation accuracy")
-    figure.savefig(DIRECTORY / "accuracy.png", dpi=160)
+    axis.set(ylim=(0, 112), ylabel="Accuracy (%)", title=f"{title} accuracy")
+    figure.savefig(directory / "accuracy.png", dpi=160)
     plt.close(figure)
 
     figure, axis = plt.subplots(figsize=(8, 4), layout="constrained")
@@ -135,7 +133,7 @@ def plot_results(results, timings):
     axis.margins(x=0.35)
     axis.invert_yaxis()
     axis.set(xlabel="Mean SQLite execution and fetch time (ms)", title="Successful queries by category")
-    figure.savefig(DIRECTORY / "execution_time.png", dpi=160)
+    figure.savefig(directory / "execution_time.png", dpi=160)
     plt.close(figure)
     print(f"Rendered graphs with Matplotlib {matplotlib.__version__}")
 

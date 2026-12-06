@@ -37,3 +37,6 @@ id_ed25519
 tmp/
 .DS_Store
 Thumbs.db
+
+# Downloaded source workbook. The generated SQLite database ships with the app.
+/data/*.xlsx

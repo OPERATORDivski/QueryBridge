@@ -8,6 +8,7 @@ import streamlit as st
 
 from src.database import connect_read_only, get_schema
 from src.query_engine import QueryExecutionError, run_query
+from src.retail import PREVIEW_LIMIT, get_retail_countries, preview_retail
 
 
 EXAMPLE_QUESTIONS = (
@@ -79,10 +80,48 @@ def show_result(result):
     )
 
 
-def main():
-    st.set_page_config(page_title="QueryBridge")
-    st.title("QueryBridge")
-    st.subheader("Natural Language to SQL Query Generation Using NLP")
+def show_retail_filters():
+    try:
+        countries = get_retail_countries()
+        country = st.selectbox(
+            "Country", [None, *countries],
+            format_func=lambda value: value or "All countries", key="retail_country",
+        )
+        quantity = st.number_input("Minimum quantity (optional)", value=None, step=1)
+        price = st.number_input("Maximum unit price in GBP (optional)", value=None, step=0.01)
+        columns, rows = preview_retail(country, quantity, price)
+    except sqlite3.Error:
+        st.error("Retail database unavailable. Check that database/retail.db exists and can be read.")
+        return
+    st.write(f"{len(rows)} records shown")
+    if not rows:
+        st.info("No transactions matched these filters.")
+    st.dataframe(pd.DataFrame(rows, columns=columns), hide_index=True)
+
+
+def show_retail():
+    st.header("Online Retail transactions")
+    st.caption(f"Each query returns up to {PREVIEW_LIMIT} transaction rows in import order.")
+    mode = st.radio("Retail query mode", ["Natural language", "Manual filters"], horizontal=True)
+    if mode == "Manual filters":
+        show_retail_filters()
+        return
+
+    st.caption("Examples: Show orders from France. List SKU and price where quantity is below 0.")
+    with st.form("retail_nlp_query"):
+        question = st.text_input("Ask about Online Retail", key="retail_question")
+        submitted = st.form_submit_button("Generate SQL and Execute", type="primary")
+    if submitted:
+        st.session_state.pop("retail_result", None)
+        try:
+            st.session_state.retail_result = run_query(question, dataset="retail")
+        except (ValueError, QueryExecutionError) as error:
+            st.error(str(error))
+    if "retail_result" in st.session_state:
+        show_result(st.session_state.retail_result)
+
+
+def show_employees():
     st.write("Ask a question about a fictional employee dataset. QueryBridge uses language "
              "rules to build a SQL query and show the matching records.")
 
@@ -114,6 +153,17 @@ def main():
     if "query_result" in st.session_state:
         st.text(f"Question: {st.session_state.result_question}")
         show_result(st.session_state.query_result)
+
+
+def main():
+    st.set_page_config(page_title="QueryBridge")
+    st.title("QueryBridge")
+    st.subheader("Natural Language to SQL Query Generation Using NLP")
+    dataset = st.sidebar.selectbox("Dataset", ["Employees", "Online Retail"])
+    if dataset == "Online Retail":
+        show_retail()
+    else:
+        show_employees()
 
 
 if __name__ == "__main__":

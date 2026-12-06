@@ -36,7 +36,7 @@ ALIAS_PATTERN = re.compile(
 NUMBER_PATTERN = r"[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?"
 # Match compound operators and complete numbers before individual punctuation.
 TOKENIZER = RegexpTokenizer(
-    rf"{NUMBER_PATTERN}|>=|<=|!=|<>|[a-z_][a-z_0-9]*|[^\s]"
+    rf"[0-9]+[a-z_][a-z_0-9]*|{NUMBER_PATTERN}|>=|<=|!=|<>|[a-z_][a-z_0-9]*|[^\s]"
 )
 COMPARISON_PATTERN = re.compile(r"(>=|<=|[<>=])\s+(.+)")
 RETRIEVAL_PATTERN = re.compile(
